@@ -110,7 +110,7 @@ local subtitle = Instance.new("TextLabel")
 subtitle.Size = UDim2.new(0, 200, 0, 16)
 subtitle.Position = UDim2.fromOffset(20, 34)
 subtitle.BackgroundTransparency = 1
-subtitle.Text = "DEVELOPER INTERFACE"
+subtitle.Text = "Direct CLI - Script Hub"
 subtitle.TextColor3 = COLORS.Muted
 subtitle.Font = Enum.Font.GothamMedium
 subtitle.TextSize = 8
@@ -178,28 +178,6 @@ content.Size = UDim2.new(1, -40, 1, -100)
 content.Position = UDim2.fromOffset(20, 82)
 content.BackgroundTransparency = 1
 content.Parent = main
-
-local welcome = Instance.new("TextLabel")
-welcome.Size = UDim2.new(1, 0, 0, 30)
-welcome.BackgroundTransparency = 1
-welcome.Text = "Welcome back."
-welcome.TextColor3 = COLORS.Text
-welcome.Font = Enum.Font.GothamBold
-welcome.TextSize = 20
-welcome.TextXAlignment = Enum.TextXAlignment.Left
-welcome.Parent = content
-
-local description = Instance.new("TextLabel")
-description.Size = UDim2.new(1, 0, 0, 20)
-description.Position = UDim2.fromOffset(0, 30)
-description.BackgroundTransparency = 1
-description.Text = "Manage your developer environment."
-description.TextColor3 = COLORS.Muted
-description.Font = Enum.Font.Gotham
-description.TextSize = 12
-description.TextXAlignment = Enum.TextXAlignment.Left
-description.Parent = content
-
 
 local function createButton(name, text, position)
     local button = Instance.new("TextButton")
