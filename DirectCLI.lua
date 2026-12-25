@@ -173,6 +173,72 @@ separator.BackgroundTransparency = 0.3
 separator.BorderSizePixel = 0
 separator.Parent = main
 
+
+local resizeHandle = Instance.new("TextButton")
+resizeHandle.Name = "ResizeHandle"
+resizeHandle.Size = UDim2.fromOffset(22, 22)
+resizeHandle.Position = UDim2.new(1, -22, 1, -22)
+resizeHandle.BackgroundTransparency = 1
+resizeHandle.Text = "◢"
+resizeHandle.TextColor3 = COLORS.Muted
+resizeHandle.TextSize = 15
+resizeHandle.Font = Enum.Font.GothamBold
+resizeHandle.AutoButtonColor = false
+resizeHandle.ZIndex = 10
+resizeHandle.Parent = main
+
+resizeHandle.MouseEnter:Connect(function()
+    tween(resizeHandle, 0.15, {
+        TextColor3 = COLORS.AccentLight
+    })
+end)
+
+resizeHandle.MouseLeave:Connect(function()
+    tween(resizeHandle, 0.15, {
+        TextColor3 = COLORS.Muted
+    })
+end)
+
+local resizing = false
+local resizeStart
+local originalSize
+
+resizeHandle.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        resizing = true
+        resizeStart = input.Position
+        originalSize = main.Size
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if resizing and input.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = input.Position - resizeStart
+
+        local viewport = workspace.CurrentCamera.ViewportSize
+
+        local width = math.clamp(
+            originalSize.X.Offset + delta.X,
+            550,
+            math.min(1100, viewport.X - 30)
+        )
+
+        local height = math.clamp(
+            originalSize.Y.Offset + delta.Y,
+            350,
+            math.min(800, viewport.Y - 30)
+        )
+
+        main.Size = UDim2.fromOffset(width, height)
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        resizing = false
+    end
+end)
+
 local body = Instance.new("Frame")
 body.Name = "Body"
 body.Size = UDim2.new(1, -40, 1, -100)
