@@ -20,7 +20,56 @@ local COLORS = {
     Muted = Color3.fromRGB(135, 140, 160),
     Border = Color3.fromRGB(52, 55, 72),
     Red = Color3.fromRGB(255, 85, 100),
+    Green = Color3.fromRGB(91, 220, 150)
 }
+
+local Weapons = {
+    "Minigun", "Crossbow", "Slingshot", "Revolver",
+    "Banana Pistol", "Potato Launcher", "Paintball Gun",
+    "SCAR", "Double Barrel Shotgun", "Ray Gun",
+    "Plunger Rifle", "Space Rifle", "SMG", "Sniper",
+    "Black Hole Gun", "Crazy Futuristic Minigun",
+    "Biochemical Blaster", "Lava Pistol",
+    "Golden Pistol", "Fireworks Launcher"
+}
+
+local Gears = {
+    "Gravity Coil", "Speed Coil", "Super Gravity Coil",
+    "Super Speed Coil", "Cash Magnet", "Infinity Coil"
+}
+
+local selectedWeapon = Weapons[1]
+local selectedGear = Gears[1]
+
+local farmingMoney = false
+local farmingLevelMoney = false
+
+local function getRemote(name)
+    local things = workspace:FindFirstChild("__THINGS")
+    local remotes = things and things:FindFirstChild("__REMOTES")
+    return remotes and remotes:FindFirstChild(name)
+end
+
+local function fireRemote(name, ...)
+    local remote = getRemote(name)
+
+    if remote and remote:IsA("RemoteEvent") then
+        remote:FireServer(...)
+        return true
+    end
+
+    warn("DirectCLI: Remote not found:", name)
+    return false
+end
+
+local function resetCharacter()
+    local character = player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+
+    if humanoid then
+        humanoid.Health = 0
+    end
+end
 
 local oldGui = playerGui:FindFirstChild("DirectCLI")
 if oldGui then
@@ -28,15 +77,17 @@ if oldGui then
 end
 
 local function tween(object, duration, properties, style, direction)
-    local info = TweenInfo.new(
-        duration,
-        style or Enum.EasingStyle.Quint,
-        direction or Enum.EasingDirection.Out
+    local animation = TweenService:Create(
+        object,
+        TweenInfo.new(
+            duration,
+            style or Enum.EasingStyle.Quint,
+            direction or Enum.EasingDirection.Out
+        ),
+        properties
     )
 
-    local animation = TweenService:Create(object, info, properties)
     animation:Play()
-
     return animation
 end
 
@@ -68,7 +119,6 @@ stroke.Transparency = 0.15
 stroke.Parent = main
 
 local scale = Instance.new("UIScale")
-scale.Scale = 1
 scale.Parent = main
 
 local gradient = Instance.new("UIGradient")
@@ -96,7 +146,6 @@ topMask.BorderSizePixel = 0
 topMask.Parent = topbar
 
 local title = Instance.new("TextLabel")
-title.Name = "Title"
 title.Size = UDim2.new(0, 250, 1, 0)
 title.Position = UDim2.fromOffset(20, 0)
 title.BackgroundTransparency = 1
@@ -126,16 +175,13 @@ accent.BorderSizePixel = 0
 accent.Parent = topbar
 
 local accentGradient = Instance.new("UIGradient")
-accentGradient.Color = ColorSequence.new({
-    ColorSequenceKeypoint.new(0, COLORS.Accent),
-    ColorSequenceKeypoint.new(1, COLORS.AccentLight)
-})
+accentGradient.Color = ColorSequence.new(COLORS.Accent, COLORS.AccentLight)
 accentGradient.Parent = accent
 
 local status = Instance.new("Frame")
 status.Size = UDim2.fromOffset(8, 8)
 status.Position = UDim2.new(1, -105, 0.5, -4)
-status.BackgroundColor3 = Color3.fromRGB(91, 220, 150)
+status.BackgroundColor3 = COLORS.Green
 status.BorderSizePixel = 0
 status.Parent = topbar
 
@@ -173,7 +219,6 @@ separator.BackgroundTransparency = 0.3
 separator.BorderSizePixel = 0
 separator.Parent = main
 
-
 local resizeHandle = Instance.new("TextButton")
 resizeHandle.Name = "ResizeHandle"
 resizeHandle.Size = UDim2.fromOffset(22, 22)
@@ -188,15 +233,11 @@ resizeHandle.ZIndex = 10
 resizeHandle.Parent = main
 
 resizeHandle.MouseEnter:Connect(function()
-    tween(resizeHandle, 0.15, {
-        TextColor3 = COLORS.AccentLight
-    })
+    tween(resizeHandle, 0.15, {TextColor3 = COLORS.AccentLight})
 end)
 
 resizeHandle.MouseLeave:Connect(function()
-    tween(resizeHandle, 0.15, {
-        TextColor3 = COLORS.Muted
-    })
+    tween(resizeHandle, 0.15, {TextColor3 = COLORS.Muted})
 end)
 
 local resizing = false
@@ -208,34 +249,6 @@ resizeHandle.InputBegan:Connect(function(input)
         resizing = true
         resizeStart = input.Position
         originalSize = main.Size
-    end
-end)
-
-UserInputService.InputChanged:Connect(function(input)
-    if resizing and input.UserInputType == Enum.UserInputType.MouseMovement then
-        local delta = input.Position - resizeStart
-
-        local viewport = workspace.CurrentCamera.ViewportSize
-
-        local width = math.clamp(
-            originalSize.X.Offset + delta.X,
-            550,
-            math.min(1100, viewport.X - 30)
-        )
-
-        local height = math.clamp(
-            originalSize.Y.Offset + delta.Y,
-            350,
-            math.min(800, viewport.Y - 30)
-        )
-
-        main.Size = UDim2.fromOffset(width, height)
-    end
-end)
-
-UserInputService.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 then
-        resizing = false
     end
 end)
 
@@ -284,7 +297,7 @@ pageContainer.Parent = body
 
 local pages = {}
 local navigationButtons = {}
-local currentPage = nil
+local currentPage
 local switchingPage = false
 
 local function createPage(name)
@@ -296,7 +309,6 @@ local function createPage(name)
     page.Parent = pageContainer
 
     pages[name] = page
-
     return page
 end
 
@@ -312,14 +324,13 @@ local function createLabel(parent, name, text, position, size, textSize, color)
     label.TextSize = textSize or 12
     label.TextXAlignment = Enum.TextXAlignment.Left
     label.Parent = parent
-
     return label
 end
 
-local function createCard(parent, name, titleText, descriptionText, position)
+local function createCard(parent, name, titleText, descriptionText, position, height)
     local card = Instance.new("Frame")
     card.Name = name
-    card.Size = UDim2.new(1, 0, 0, 85)
+    card.Size = UDim2.new(1, 0, 0, height or 85)
     card.Position = position
     card.BackgroundColor3 = COLORS.Surface
     card.BorderSizePixel = 0
@@ -330,27 +341,20 @@ local function createCard(parent, name, titleText, descriptionText, position)
     local cardStroke = Instance.new("UIStroke")
     cardStroke.Color = COLORS.Border
     cardStroke.Transparency = 0.35
-    cardStroke.Thickness = 1
     cardStroke.Parent = card
 
     createLabel(
-        card,
-        "Title",
-        titleText,
-        UDim2.fromOffset(15, 13),
+        card, "Title", titleText,
+        UDim2.fromOffset(15, 10),
         UDim2.new(1, -30, 0, 20),
-        13,
-        COLORS.Text
+        13, COLORS.Text
     ).Font = Enum.Font.GothamBold
 
     createLabel(
-        card,
-        "Description",
-        descriptionText,
-        UDim2.fromOffset(15, 39),
-        UDim2.new(1, -30, 0, 30),
-        10,
-        COLORS.Muted
+        card, "Description", descriptionText,
+        UDim2.fromOffset(15, 32),
+        UDim2.new(1, -30, 0, 25),
+        10, COLORS.Muted
     )
 
     return card
@@ -359,74 +363,446 @@ end
 local mainPage = createPage("Main")
 
 createLabel(
-    mainPage,
-    "PageTitle",
-    "Welcome back.",
+    mainPage, "PageTitle", "Welcome back.",
     UDim2.fromOffset(5, 5),
     UDim2.new(1, -10, 0, 30),
-    21,
-    COLORS.Text
+    21, COLORS.Text
 ).Font = Enum.Font.GothamBold
 
 createLabel(
-    mainPage,
-    "PageDescription",
-    "Your DirectCLI dashboard.",
+    mainPage, "PageDescription", "Your DirectCLI dashboard.",
     UDim2.fromOffset(5, 36),
     UDim2.new(1, -10, 0, 20),
-    11,
-    COLORS.Muted
+    11, COLORS.Muted
 )
 
-createCard(
-    mainPage,
-    "OverviewCard",
-    "Dashboard",
-    "Your main functions and tools will appear here.",
-    UDim2.fromOffset(5, 75)
+local content = Instance.new("ScrollingFrame")
+content.Name = "MainContent"
+content.Size = UDim2.new(1, -5, 1, -65)
+content.Position = UDim2.fromOffset(5, 65)
+content.BackgroundTransparency = 1
+content.BorderSizePixel = 0
+content.ScrollBarThickness = 3
+content.ScrollBarImageColor3 = COLORS.Accent
+content.CanvasSize = UDim2.new(0, 0, 0, 520)
+content.Parent = mainPage
+
+local function createSection(name, titleText, description, y, height)
+    local card = createCard(
+        content, name, titleText, description,
+        UDim2.fromOffset(0, y), height
+    )
+    return card
+end
+
+local function createActionButton(parent, name, text, position, size, callback)
+    local button = Instance.new("TextButton")
+    button.Name = name
+    button.Size = size
+    button.Position = position
+    button.BackgroundColor3 = COLORS.SurfaceLight
+    button.Text = text
+    button.TextColor3 = COLORS.Text
+    button.Font = Enum.Font.GothamSemibold
+    button.TextSize = 10
+    button.AutoButtonColor = false
+    button.Parent = parent
+
+    Instance.new("UICorner", button).CornerRadius = UDim.new(0, 6)
+
+    local buttonStroke = Instance.new("UIStroke")
+    buttonStroke.Color = COLORS.Border
+    buttonStroke.Transparency = 0.4
+    buttonStroke.Parent = button
+
+    button.MouseEnter:Connect(function()
+        tween(button, 0.15, {BackgroundColor3 = COLORS.Accent})
+    end)
+
+    button.MouseLeave:Connect(function()
+        tween(button, 0.15, {BackgroundColor3 = COLORS.SurfaceLight})
+    end)
+
+    button.MouseButton1Click:Connect(callback)
+
+    return button
+end
+
+local function createDropdown(parent, name, options, initialValue, position, callback)
+    local holder = Instance.new("Frame")
+    holder.Name = name .. "Dropdown"
+    holder.Size = UDim2.fromOffset(190, 31)
+    holder.Position = position
+    holder.BackgroundColor3 = COLORS.SurfaceLight
+    holder.BorderSizePixel = 0
+    holder.Parent = parent
+
+    Instance.new("UICorner", holder).CornerRadius = UDim.new(0, 6)
+
+    local currentIndex = table.find(options, initialValue) or 1
+    local expanded = false
+
+    local selector = Instance.new("TextButton")
+    selector.Size = UDim2.new(1, 0, 1, 0)
+    selector.BackgroundTransparency = 1
+    selector.Text = ""
+    selector.AutoButtonColor = false
+    selector.Parent = holder
+
+    local selectedLabel = Instance.new("TextLabel")
+    selectedLabel.Size = UDim2.new(1, -35, 1, 0)
+    selectedLabel.Position = UDim2.fromOffset(10, 0)
+    selectedLabel.BackgroundTransparency = 1
+    selectedLabel.Text = options[currentIndex]
+    selectedLabel.TextColor3 = COLORS.Text
+    selectedLabel.Font = Enum.Font.GothamMedium
+    selectedLabel.TextSize = 10
+    selectedLabel.TextXAlignment = Enum.TextXAlignment.Left
+    selectedLabel.TextTruncate = Enum.TextTruncate.AtEnd
+    selectedLabel.Parent = selector
+
+    local arrow = Instance.new("TextLabel")
+    arrow.Size = UDim2.fromOffset(25, 31)
+    arrow.Position = UDim2.new(1, -27, 0, 0)
+    arrow.BackgroundTransparency = 1
+    arrow.Text = "⌄"
+    arrow.TextColor3 = COLORS.AccentLight
+    arrow.TextSize = 15
+    arrow.Font = Enum.Font.GothamBold
+    arrow.Parent = selector
+
+    local list = Instance.new("ScrollingFrame")
+    list.Name = "Options"
+    list.Size = UDim2.new(1, 0, 0, 130)
+    list.Position = UDim2.new(0, 0, 1, 4)
+    list.BackgroundColor3 = COLORS.Surface
+    list.BorderSizePixel = 0
+    list.ScrollBarThickness = 3
+    list.ScrollBarImageColor3 = COLORS.Accent
+    list.CanvasSize = UDim2.new(0, 0, 0, #options * 29)
+    list.Visible = false
+    list.ZIndex = 20
+    list.Parent = holder
+
+    Instance.new("UICorner", list).CornerRadius = UDim.new(0, 6)
+
+    local listStroke = Instance.new("UIStroke")
+    listStroke.Color = COLORS.Border
+    listStroke.Parent = list
+
+    local function choose(index)
+        currentIndex = index
+        selectedLabel.Text = options[index]
+        expanded = false
+        list.Visible = false
+        arrow.Text = "⌄"
+
+        if callback then
+            callback(options[index])
+        end
+    end
+
+    for index, option in ipairs(options) do
+        local optionButton = Instance.new("TextButton")
+        optionButton.Size = UDim2.new(1, -6, 0, 27)
+        optionButton.Position = UDim2.fromOffset(3, (index - 1) * 29)
+        optionButton.BackgroundColor3 = COLORS.Surface
+        optionButton.Text = option
+        optionButton.TextColor3 = COLORS.Text
+        optionButton.Font = Enum.Font.GothamMedium
+        optionButton.TextSize = 9
+        optionButton.TextXAlignment = Enum.TextXAlignment.Left
+        optionButton.AutoButtonColor = false
+        optionButton.ZIndex = 21
+        optionButton.Parent = list
+
+        optionButton.MouseEnter:Connect(function()
+            optionButton.BackgroundColor3 = COLORS.SurfaceLight
+        end)
+
+        optionButton.MouseLeave:Connect(function()
+            optionButton.BackgroundColor3 = COLORS.Surface
+        end)
+
+        optionButton.MouseButton1Click:Connect(function()
+            choose(index)
+        end)
+    end
+
+    selector.MouseButton1Click:Connect(function()
+        expanded = not expanded
+        list.Visible = expanded
+        arrow.Text = expanded and "⌃" or "⌄"
+    end)
+
+    return {
+        GetSelected = function()
+            return options[currentIndex]
+        end,
+        SetSelected = choose
+    }
+end
+
+local function createToggle(parent, name, description, position, callback)
+    local holder = Instance.new("Frame")
+    holder.Name = name
+    holder.Size = UDim2.new(1, -30, 0, 43)
+    holder.Position = position
+    holder.BackgroundTransparency = 1
+    holder.Parent = parent
+
+    local label = createLabel(
+        holder, "ToggleTitle", name,
+        UDim2.fromOffset(0, 1),
+        UDim2.new(1, -65, 0, 18),
+        11, COLORS.Text
+    )
+    label.Font = Enum.Font.GothamSemibold
+
+    createLabel(
+        holder, "ToggleDescription", description,
+        UDim2.fromOffset(0, 20),
+        UDim2.new(1, -65, 0, 16),
+        9, COLORS.Muted
+    )
+
+    local switch = Instance.new("TextButton")
+    switch.Size = UDim2.fromOffset(38, 21)
+    switch.Position = UDim2.new(1, -42, 0, 9)
+    switch.BackgroundColor3 = COLORS.SurfaceLight
+    switch.Text = ""
+    switch.AutoButtonColor = false
+    switch.Parent = holder
+
+    Instance.new("UICorner", switch).CornerRadius = UDim.new(1, 0)
+
+    local knob = Instance.new("Frame")
+    knob.Size = UDim2.fromOffset(15, 15)
+    knob.Position = UDim2.fromOffset(3, 3)
+    knob.BackgroundColor3 = COLORS.Muted
+    knob.BorderSizePixel = 0
+    knob.Parent = switch
+
+    Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
+
+    local enabled = false
+
+    local function update(value)
+        enabled = value
+
+        tween(switch, 0.18, {
+            BackgroundColor3 = enabled and COLORS.Accent or COLORS.SurfaceLight
+        })
+
+        tween(knob, 0.18, {
+            Position = enabled and UDim2.fromOffset(20, 3) or UDim2.fromOffset(3, 3),
+            BackgroundColor3 = enabled and Color3.new(1, 1, 1) or COLORS.Muted
+        })
+
+        callback(enabled)
+    end
+
+    switch.MouseButton1Click:Connect(function()
+        update(not enabled)
+    end)
+
+    return {
+        Set = update,
+        Get = function()
+            return enabled
+        end
+    }
+end
+
+local equipmentCard = createSection(
+    "EquipmentCard",
+    "Equipment",
+    "Choose and equip your items.",
+    0, 165
 )
 
-createCard(
-    mainPage,
-    "QuickAccessCard",
-    "Quick access",
-    "Quick actions and useful shortcuts will be added here.",
-    UDim2.fromOffset(5, 175)
+createLabel(
+    equipmentCard, "WeaponLabel", "WEAPON",
+    UDim2.fromOffset(15, 60),
+    UDim2.fromOffset(70, 20),
+    9, COLORS.Muted
+).Font = Enum.Font.GothamBold
+
+local weaponDropdown = createDropdown(
+    equipmentCard, "Weapons", Weapons, selectedWeapon,
+    UDim2.fromOffset(15, 83),
+    function(value)
+        selectedWeapon = value
+    end
 )
+
+createActionButton(
+    equipmentCard, "EquipWeapon", "EQUIP",
+    UDim2.new(1, -100, 0, 83),
+    UDim2.fromOffset(85, 31),
+    function()
+        if selectedWeapon then
+            if fireRemote("weaponequipped", {
+                [1] = selectedWeapon
+            }) then
+                resetCharacter()
+            end
+        end
+    end
+)
+
+local gearCard = createSection(
+    "GearCard",
+    "Gear",
+    "Choose and equip your gear.",
+    175, 165
+)
+
+createLabel(
+    gearCard, "GearLabel", "GEAR",
+    UDim2.fromOffset(15, 60),
+    UDim2.fromOffset(70, 20),
+    9, COLORS.Muted
+).Font = Enum.Font.GothamBold
+
+local gearDropdown = createDropdown(
+    gearCard, "Gears", Gears, selectedGear,
+    UDim2.fromOffset(15, 83),
+    function(value)
+        selectedGear = value
+    end
+)
+
+createActionButton(
+    gearCard, "EquipGear", "EQUIP",
+    UDim2.new(1, -100, 0, 83),
+    UDim2.fromOffset(85, 31),
+    function()
+        if selectedGear then
+            if fireRemote("gearequipped", {
+                [1] = selectedGear
+            }) then
+                resetCharacter()
+            end
+        end
+    end
+)
+
+local farmingCard = createSection(
+    "FarmingCard",
+    "Farming",
+    "Automated money and level-money collection.",
+    350, 145
+)
+
+local moneyToggle = createToggle(
+    farmingCard,
+    "Farm Money",
+    "Automatically collect currency.",
+    UDim2.fromOffset(15, 53),
+    function(enabled)
+        farmingMoney = enabled
+
+        if enabled then
+            task.spawn(function()
+                while farmingMoney do
+                    fireRemote("currencycollected", {})
+                    task.wait(0.1)
+                end
+            end)
+        end
+    end
+)
+
+local levelToggle = createToggle(
+    farmingCard,
+    "Farm Level-Money",
+    "Automatically deal damage to moving giants.",
+    UDim2.fromOffset(15, 98),
+    function(enabled)
+        farmingLevelMoney = enabled
+
+        if enabled then
+            task.spawn(function()
+                local remote = getRemote("giant_dealdamage")
+                if not remote then
+                    warn("DirectCLI: giant_dealdamage remote not found")
+                    farmingLevelMoney = false
+                    levelToggle:Set(false)
+                    return
+                end
+
+                local lastPositions = {}
+                local activeGiants = {}
+
+                while farmingLevelMoney do
+                    for i = 1, 11 do
+                        local model = workspace:FindFirstChild("Giant_" .. i)
+                        local root = model and model:FindFirstChild("HumanoidRootPart")
+
+                        if root then
+                            local currentPosition = root.Position
+                            local previousPosition = lastPositions[i]
+
+                            if previousPosition and currentPosition ~= previousPosition then
+                                activeGiants[i] = true
+                            end
+
+                            lastPositions[i] = currentPosition
+
+                            if activeGiants[i] then
+                                remote:FireServer({
+                                    [1] = {
+                                        [1] = "Giant_" .. i,
+                                        [2] = 20,
+                                        [3] = 0
+                                    }
+                                })
+                            end
+                        else
+                            lastPositions[i] = nil
+                            activeGiants[i] = nil
+                        end
+                    end
+
+                    task.wait(0.15)
+                end
+
+                table.clear(activeGiants)
+                table.clear(lastPositions)
+            end)
+        end
+    end
+)
+
+content.CanvasSize = UDim2.new(0, 0, 0, 510)
 
 local settingsPage = createPage("Settings")
 
 createLabel(
-    settingsPage,
-    "PageTitle",
-    "Settings",
+    settingsPage, "PageTitle", "Settings",
     UDim2.fromOffset(5, 5),
     UDim2.new(1, -10, 0, 30),
-    21,
-    COLORS.Text
+    21, COLORS.Text
 ).Font = Enum.Font.GothamBold
 
 createLabel(
-    settingsPage,
-    "PageDescription",
+    settingsPage, "PageDescription",
     "Customize your DirectCLI experience.",
     UDim2.fromOffset(5, 36),
     UDim2.new(1, -10, 0, 20),
-    11,
-    COLORS.Muted
+    11, COLORS.Muted
 )
 
 createCard(
-    settingsPage,
-    "AppearanceCard",
+    settingsPage, "AppearanceCard",
     "Appearance",
     "Interface customization options will be added here.",
     UDim2.fromOffset(5, 75)
 )
 
 createCard(
-    settingsPage,
-    "GeneralCard",
+    settingsPage, "GeneralCard",
     "General",
     "General settings and preferences will be added here.",
     UDim2.fromOffset(5, 175)
@@ -462,27 +838,27 @@ local function switchPage(pageName)
 
     tween(newPage, 0.22, {
         Position = UDim2.new(0, 0, 0, 0)
-    }, Enum.EasingStyle.Quint)
+    })
 
     currentPage = pageName
 
-    for name, buttonData in pairs(navigationButtons) do
+    for name, data in pairs(navigationButtons) do
         local selected = name == pageName
 
-        tween(buttonData.Button, 0.2, {
+        tween(data.Button, 0.2, {
             BackgroundColor3 = selected and COLORS.SurfaceLight or COLORS.Surface
         })
 
-        tween(buttonData.Stroke, 0.2, {
+        tween(data.Stroke, 0.2, {
             Color = selected and COLORS.Accent or COLORS.Border,
             Transparency = selected and 0 or 0.65
         })
 
-        tween(buttonData.Indicator, 0.2, {
+        tween(data.Indicator, 0.2, {
             BackgroundTransparency = selected and 0 or 1
         })
 
-        tween(buttonData.Label, 0.2, {
+        tween(data.Label, 0.2, {
             TextColor3 = selected and COLORS.Text or COLORS.Muted
         })
     end
@@ -507,11 +883,7 @@ local function createNavigationButton(name, text, position)
     local buttonStroke = Instance.new("UIStroke")
     buttonStroke.Color = COLORS.Border
     buttonStroke.Transparency = 0.65
-    buttonStroke.Thickness = 1
     buttonStroke.Parent = button
-
-    local buttonScale = Instance.new("UIScale")
-    buttonScale.Parent = button
 
     local indicator = Instance.new("Frame")
     indicator.Size = UDim2.new(0, 3, 0, 19)
@@ -523,32 +895,18 @@ local function createNavigationButton(name, text, position)
 
     Instance.new("UICorner", indicator).CornerRadius = UDim.new(1, 0)
 
-    local buttonLabel = Instance.new("TextLabel")
-    buttonLabel.Size = UDim2.new(1, -24, 1, 0)
-    buttonLabel.Position = UDim2.fromOffset(13, 0)
-    buttonLabel.BackgroundTransparency = 1
-    buttonLabel.Text = text
-    buttonLabel.TextColor3 = COLORS.Muted
-    buttonLabel.Font = Enum.Font.GothamSemibold
-    buttonLabel.TextSize = 11
-    buttonLabel.TextXAlignment = Enum.TextXAlignment.Left
-    buttonLabel.Parent = button
-
-    local hovering = false
-    local pressed = false
-
-    local function updateScale()
-        local target = pressed and 0.97 or hovering and 1.04 or 1
-
-        tween(buttonScale, 0.18, {
-            Scale = target
-        }, Enum.EasingStyle.Quint)
-    end
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, -24, 1, 0)
+    label.Position = UDim2.fromOffset(13, 0)
+    label.BackgroundTransparency = 1
+    label.Text = text
+    label.TextColor3 = COLORS.Muted
+    label.Font = Enum.Font.GothamSemibold
+    label.TextSize = 11
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = button
 
     button.MouseEnter:Connect(function()
-        hovering = true
-        updateScale()
-
         if currentPage ~= name then
             tween(button, 0.2, {
                 BackgroundColor3 = COLORS.SurfaceLight
@@ -557,25 +915,11 @@ local function createNavigationButton(name, text, position)
     end)
 
     button.MouseLeave:Connect(function()
-        hovering = false
-        pressed = false
-        updateScale()
-
         if currentPage ~= name then
             tween(button, 0.2, {
                 BackgroundColor3 = COLORS.Surface
             })
         end
-    end)
-
-    button.MouseButton1Down:Connect(function()
-        pressed = true
-        updateScale()
-    end)
-
-    button.MouseButton1Up:Connect(function()
-        pressed = false
-        updateScale()
     end)
 
     button.MouseButton1Click:Connect(function()
@@ -586,29 +930,20 @@ local function createNavigationButton(name, text, position)
         Button = button,
         Stroke = buttonStroke,
         Indicator = indicator,
-        Label = buttonLabel
+        Label = label
     }
 
     return button
 end
 
-createNavigationButton(
-    "Main",
-    "Main",
-    UDim2.fromOffset(10, 55)
-)
-
-createNavigationButton(
-    "Settings",
-    "Settings",
-    UDim2.fromOffset(10, 101)
-)
+createNavigationButton("Main", "Main", UDim2.fromOffset(10, 55))
+createNavigationButton("Settings", "Settings", UDim2.fromOffset(10, 101))
 
 local sidebarFooter = Instance.new("TextLabel")
 sidebarFooter.Size = UDim2.new(1, -20, 0, 25)
 sidebarFooter.Position = UDim2.new(0, 10, 1, -35)
 sidebarFooter.BackgroundTransparency = 1
-sidebarFooter.Text = "DIRECT CLI  /  V2.1"
+sidebarFooter.Text = "DIRECT CLI  /  V2.2"
 sidebarFooter.TextColor3 = COLORS.Muted
 sidebarFooter.Font = Enum.Font.GothamMedium
 sidebarFooter.TextSize = 8
@@ -619,6 +954,7 @@ switchPage("Main")
 
 local opened = false
 local animating = false
+local currentSize = OPEN_SIZE
 
 local function openMenu()
     if opened or animating then return end
@@ -627,14 +963,17 @@ local function openMenu()
     animating = true
 
     main.Visible = true
-    main.Size = CLOSED_SIZE
+    main.Size = UDim2.fromOffset(
+        currentSize.X.Offset * 0.9,
+        currentSize.Y.Offset * 0.9
+    )
     main.BackgroundTransparency = 1
     scale.Scale = 0.92
 
     tween(main, 0.3, {
-        Size = OPEN_SIZE,
+        Size = currentSize,
         BackgroundTransparency = 0
-    }, Enum.EasingStyle.Quint)
+    })
 
     tween(scale, 0.35, {
         Scale = 1
@@ -652,7 +991,10 @@ local function closeMenu()
     animating = true
 
     tween(main, 0.22, {
-        Size = CLOSED_SIZE,
+        Size = UDim2.fromOffset(
+            currentSize.X.Offset * 0.9,
+            currentSize.Y.Offset * 0.9
+        ),
         BackgroundTransparency = 1
     }, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
 
@@ -706,21 +1048,47 @@ topbar.InputBegan:Connect(function(input)
 end)
 
 UserInputService.InputChanged:Connect(function(input)
-    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
-        local delta = input.Position - dragStart
+    if input.UserInputType == Enum.UserInputType.MouseMovement then
+        if dragging then
+            local delta = input.Position - dragStart
 
-        main.Position = UDim2.new(
-            startPosition.X.Scale,
-            startPosition.X.Offset + delta.X,
-            startPosition.Y.Scale,
-            startPosition.Y.Offset + delta.Y
-        )
+            main.Position = UDim2.new(
+                startPosition.X.Scale,
+                startPosition.X.Offset + delta.X,
+                startPosition.Y.Scale,
+                startPosition.Y.Offset + delta.Y
+            )
+        end
+
+        if resizing then
+            local delta = input.Position - resizeStart
+            local viewport = workspace.CurrentCamera.ViewportSize
+
+            local maxWidth = math.max(550, math.min(1100, viewport.X - 30))
+            local maxHeight = math.max(350, math.min(800, viewport.Y - 30))
+
+            local width = math.clamp(
+                originalSize.X.Offset + delta.X,
+                550,
+                maxWidth
+            )
+
+            local height = math.clamp(
+                originalSize.Y.Offset + delta.Y,
+                350,
+                maxHeight
+            )
+
+            currentSize = UDim2.fromOffset(width, height)
+            main.Size = currentSize
+        end
     end
 end)
 
 UserInputService.InputEnded:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1 then
         dragging = false
+        resizing = false
     end
 end)
 
