@@ -7,8 +7,8 @@ local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
 local TOGGLE_KEY = Enum.KeyCode.RightShift
-local OPEN_SIZE = UDim2.fromOffset(600, 400)
-local CLOSED_SIZE = UDim2.fromOffset(540, 350)
+local OPEN_SIZE = UDim2.fromOffset(700, 440)
+local CLOSED_SIZE = UDim2.fromOffset(620, 380)
 
 local COLORS = {
     Background = Color3.fromRGB(15, 16, 22),
@@ -56,6 +56,7 @@ main.BackgroundColor3 = COLORS.Background
 main.BorderSizePixel = 0
 main.Active = true
 main.Visible = false
+main.ClipsDescendants = true
 main.Parent = gui
 
 Instance.new("UICorner", main).CornerRadius = UDim.new(0, 12)
@@ -172,159 +173,383 @@ separator.BackgroundTransparency = 0.3
 separator.BorderSizePixel = 0
 separator.Parent = main
 
-local content = Instance.new("Frame")
-content.Name = "Content"
-content.Size = UDim2.new(1, -40, 1, -100)
-content.Position = UDim2.fromOffset(20, 82)
-content.BackgroundTransparency = 1
-content.Parent = main
+local body = Instance.new("Frame")
+body.Name = "Body"
+body.Size = UDim2.new(1, -40, 1, -100)
+body.Position = UDim2.fromOffset(20, 82)
+body.BackgroundTransparency = 1
+body.Parent = main
 
-local function createButton(name, text, position)
+local sidebar = Instance.new("Frame")
+sidebar.Name = "Sidebar"
+sidebar.Size = UDim2.new(0, 155, 1, 0)
+sidebar.BackgroundColor3 = COLORS.Surface
+sidebar.BorderSizePixel = 0
+sidebar.Parent = body
+
+Instance.new("UICorner", sidebar).CornerRadius = UDim.new(0, 9)
+
+local sidebarTitle = Instance.new("TextLabel")
+sidebarTitle.Size = UDim2.new(1, -24, 0, 25)
+sidebarTitle.Position = UDim2.fromOffset(12, 12)
+sidebarTitle.BackgroundTransparency = 1
+sidebarTitle.Text = "NAVIGATION"
+sidebarTitle.TextColor3 = COLORS.Muted
+sidebarTitle.Font = Enum.Font.GothamBold
+sidebarTitle.TextSize = 9
+sidebarTitle.TextXAlignment = Enum.TextXAlignment.Left
+sidebarTitle.Parent = sidebar
+
+local sidebarSeparator = Instance.new("Frame")
+sidebarSeparator.Size = UDim2.new(1, -24, 0, 1)
+sidebarSeparator.Position = UDim2.fromOffset(12, 42)
+sidebarSeparator.BackgroundColor3 = COLORS.Border
+sidebarSeparator.BackgroundTransparency = 0.3
+sidebarSeparator.BorderSizePixel = 0
+sidebarSeparator.Parent = sidebar
+
+local pageContainer = Instance.new("Frame")
+pageContainer.Name = "PageContainer"
+pageContainer.Size = UDim2.new(1, -170, 1, 0)
+pageContainer.Position = UDim2.fromOffset(170, 0)
+pageContainer.BackgroundTransparency = 1
+pageContainer.ClipsDescendants = true
+pageContainer.Parent = body
+
+local pages = {}
+local navigationButtons = {}
+local currentPage = nil
+local switchingPage = false
+
+local function createPage(name)
+    local page = Instance.new("Frame")
+    page.Name = name .. "Page"
+    page.Size = UDim2.new(1, 0, 1, 0)
+    page.BackgroundTransparency = 1
+    page.Visible = false
+    page.Parent = pageContainer
+
+    pages[name] = page
+
+    return page
+end
+
+local function createLabel(parent, name, text, position, size, textSize, color)
+    local label = Instance.new("TextLabel")
+    label.Name = name
+    label.Size = size
+    label.Position = position
+    label.BackgroundTransparency = 1
+    label.Text = text
+    label.TextColor3 = color or COLORS.Text
+    label.Font = Enum.Font.GothamMedium
+    label.TextSize = textSize or 12
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = parent
+
+    return label
+end
+
+local function createCard(parent, name, titleText, descriptionText, position)
+    local card = Instance.new("Frame")
+    card.Name = name
+    card.Size = UDim2.new(1, 0, 0, 85)
+    card.Position = position
+    card.BackgroundColor3 = COLORS.Surface
+    card.BorderSizePixel = 0
+    card.Parent = parent
+
+    Instance.new("UICorner", card).CornerRadius = UDim.new(0, 9)
+
+    local cardStroke = Instance.new("UIStroke")
+    cardStroke.Color = COLORS.Border
+    cardStroke.Transparency = 0.35
+    cardStroke.Thickness = 1
+    cardStroke.Parent = card
+
+    createLabel(
+        card,
+        "Title",
+        titleText,
+        UDim2.fromOffset(15, 13),
+        UDim2.new(1, -30, 0, 20),
+        13,
+        COLORS.Text
+    ).Font = Enum.Font.GothamBold
+
+    createLabel(
+        card,
+        "Description",
+        descriptionText,
+        UDim2.fromOffset(15, 39),
+        UDim2.new(1, -30, 0, 30),
+        10,
+        COLORS.Muted
+    )
+
+    return card
+end
+
+local mainPage = createPage("Main")
+
+createLabel(
+    mainPage,
+    "PageTitle",
+    "Welcome back.",
+    UDim2.fromOffset(5, 5),
+    UDim2.new(1, -10, 0, 30),
+    21,
+    COLORS.Text
+).Font = Enum.Font.GothamBold
+
+createLabel(
+    mainPage,
+    "PageDescription",
+    "Your DirectCLI dashboard.",
+    UDim2.fromOffset(5, 36),
+    UDim2.new(1, -10, 0, 20),
+    11,
+    COLORS.Muted
+)
+
+createCard(
+    mainPage,
+    "OverviewCard",
+    "Dashboard",
+    "Your main functions and tools will appear here.",
+    UDim2.fromOffset(5, 75)
+)
+
+createCard(
+    mainPage,
+    "QuickAccessCard",
+    "Quick access",
+    "Quick actions and useful shortcuts will be added here.",
+    UDim2.fromOffset(5, 175)
+)
+
+local settingsPage = createPage("Settings")
+
+createLabel(
+    settingsPage,
+    "PageTitle",
+    "Settings",
+    UDim2.fromOffset(5, 5),
+    UDim2.new(1, -10, 0, 30),
+    21,
+    COLORS.Text
+).Font = Enum.Font.GothamBold
+
+createLabel(
+    settingsPage,
+    "PageDescription",
+    "Customize your DirectCLI experience.",
+    UDim2.fromOffset(5, 36),
+    UDim2.new(1, -10, 0, 20),
+    11,
+    COLORS.Muted
+)
+
+createCard(
+    settingsPage,
+    "AppearanceCard",
+    "Appearance",
+    "Interface customization options will be added here.",
+    UDim2.fromOffset(5, 75)
+)
+
+createCard(
+    settingsPage,
+    "GeneralCard",
+    "General",
+    "General settings and preferences will be added here.",
+    UDim2.fromOffset(5, 175)
+)
+
+local function switchPage(pageName)
+    if switchingPage or currentPage == pageName then
+        return
+    end
+
+    local newPage = pages[pageName]
+    if not newPage then
+        return
+    end
+
+    switchingPage = true
+
+    local previousPage = currentPage and pages[currentPage]
+
+    if previousPage then
+        tween(previousPage, 0.12, {
+            Position = UDim2.fromOffset(-12, 0)
+        })
+
+        task.delay(0.12, function()
+            previousPage.Visible = false
+            previousPage.Position = UDim2.new(0, 0, 0, 0)
+        end)
+    end
+
+    newPage.Visible = true
+    newPage.Position = UDim2.fromOffset(12, 0)
+
+    tween(newPage, 0.22, {
+        Position = UDim2.new(0, 0, 0, 0)
+    }, Enum.EasingStyle.Quint)
+
+    currentPage = pageName
+
+    for name, buttonData in pairs(navigationButtons) do
+        local selected = name == pageName
+
+        tween(buttonData.Button, 0.2, {
+            BackgroundColor3 = selected and COLORS.SurfaceLight or COLORS.Surface
+        })
+
+        tween(buttonData.Stroke, 0.2, {
+            Color = selected and COLORS.Accent or COLORS.Border,
+            Transparency = selected and 0 or 0.65
+        })
+
+        tween(buttonData.Indicator, 0.2, {
+            BackgroundTransparency = selected and 0 or 1
+        })
+
+        tween(buttonData.Label, 0.2, {
+            TextColor3 = selected and COLORS.Text or COLORS.Muted
+        })
+    end
+
+    task.delay(0.23, function()
+        switchingPage = false
+    end)
+end
+
+local function createNavigationButton(name, text, position)
     local button = Instance.new("TextButton")
-    button.Name = name
-    button.Size = UDim2.new(0, 170, 0, 43)
+    button.Name = name .. "Button"
+    button.Size = UDim2.new(1, -20, 0, 39)
     button.Position = position
     button.BackgroundColor3 = COLORS.Surface
     button.Text = ""
     button.AutoButtonColor = false
-    button.Parent = content
+    button.Parent = sidebar
 
-    Instance.new("UICorner", button).CornerRadius = UDim.new(0, 8)
+    Instance.new("UICorner", button).CornerRadius = UDim.new(0, 7)
 
     local buttonStroke = Instance.new("UIStroke")
     buttonStroke.Color = COLORS.Border
-    buttonStroke.Transparency = 0.25
+    buttonStroke.Transparency = 0.65
     buttonStroke.Thickness = 1
     buttonStroke.Parent = button
 
     local buttonScale = Instance.new("UIScale")
-    buttonScale.Scale = 1
     buttonScale.Parent = button
 
-    local buttonText = Instance.new("TextLabel")
-    buttonText.Size = UDim2.new(1, -20, 1, 0)
-    buttonText.Position = UDim2.fromOffset(12, 0)
-    buttonText.BackgroundTransparency = 1
-    buttonText.Text = text
-    buttonText.TextColor3 = COLORS.Text
-    buttonText.Font = Enum.Font.GothamSemibold
-    buttonText.TextSize = 12
-    buttonText.TextXAlignment = Enum.TextXAlignment.Left
-    buttonText.Parent = button
+    local indicator = Instance.new("Frame")
+    indicator.Size = UDim2.new(0, 3, 0, 19)
+    indicator.Position = UDim2.fromOffset(0, 10)
+    indicator.BackgroundColor3 = COLORS.Accent
+    indicator.BackgroundTransparency = 1
+    indicator.BorderSizePixel = 0
+    indicator.Parent = button
 
-    local arrow = Instance.new("TextLabel")
-    arrow.Size = UDim2.fromOffset(25, 25)
-    arrow.Position = UDim2.new(1, -30, 0.5, -12)
-    arrow.BackgroundTransparency = 1
-    arrow.Text = "›"
-    arrow.TextColor3 = COLORS.AccentLight
-    arrow.Font = Enum.Font.GothamBold
-    arrow.TextSize = 22
-    arrow.Parent = button
+    Instance.new("UICorner", indicator).CornerRadius = UDim.new(1, 0)
+
+    local buttonLabel = Instance.new("TextLabel")
+    buttonLabel.Size = UDim2.new(1, -24, 1, 0)
+    buttonLabel.Position = UDim2.fromOffset(13, 0)
+    buttonLabel.BackgroundTransparency = 1
+    buttonLabel.Text = text
+    buttonLabel.TextColor3 = COLORS.Muted
+    buttonLabel.Font = Enum.Font.GothamSemibold
+    buttonLabel.TextSize = 11
+    buttonLabel.TextXAlignment = Enum.TextXAlignment.Left
+    buttonLabel.Parent = button
 
     local hovering = false
     local pressed = false
 
-    local function updateAnimation()
-        if pressed then
-            tween(buttonScale, 0.1, {
-                Scale = 0.97
-            })
-        elseif hovering then
-            tween(buttonScale, 0.2, {
-                Scale = 1.04
-            }, Enum.EasingStyle.Back)
-        else
-            tween(buttonScale, 0.2, {
-                Scale = 1
-            }, Enum.EasingStyle.Quint)
-        end
+    local function updateScale()
+        local target = pressed and 0.97 or hovering and 1.04 or 1
+
+        tween(buttonScale, 0.18, {
+            Scale = target
+        }, Enum.EasingStyle.Quint)
     end
 
     button.MouseEnter:Connect(function()
         hovering = true
-        updateAnimation()
+        updateScale()
 
-        tween(button, 0.2, {
-            BackgroundColor3 = COLORS.SurfaceLight
-        })
-
-        tween(buttonStroke, 0.2, {
-            Color = COLORS.Accent,
-            Transparency = 0
-        })
-
-        tween(arrow, 0.2, {
-            Position = UDim2.new(1, -25, 0.5, -12)
-        })
+        if currentPage ~= name then
+            tween(button, 0.2, {
+                BackgroundColor3 = COLORS.SurfaceLight
+            })
+        end
     end)
 
     button.MouseLeave:Connect(function()
         hovering = false
         pressed = false
-        updateAnimation()
+        updateScale()
 
-        tween(button, 0.2, {
-            BackgroundColor3 = COLORS.Surface
-        })
-
-        tween(buttonStroke, 0.2, {
-            Color = COLORS.Border,
-            Transparency = 0.25
-        })
-
-        tween(arrow, 0.2, {
-            Position = UDim2.new(1, -30, 0.5, -12)
-        })
+        if currentPage ~= name then
+            tween(button, 0.2, {
+                BackgroundColor3 = COLORS.Surface
+            })
+        end
     end)
 
     button.MouseButton1Down:Connect(function()
         pressed = true
-        updateAnimation()
+        updateScale()
     end)
 
     button.MouseButton1Up:Connect(function()
         pressed = false
-        updateAnimation()
+        updateScale()
     end)
+
+    button.MouseButton1Click:Connect(function()
+        switchPage(name)
+    end)
+
+    navigationButtons[name] = {
+        Button = button,
+        Stroke = buttonStroke,
+        Indicator = indicator,
+        Label = buttonLabel
+    }
 
     return button
 end
 
-local button1 = createButton(
-    "Button1",
-    "Execute",
-    UDim2.fromOffset(0, 80)
+createNavigationButton(
+    "Main",
+    "Main",
+    UDim2.fromOffset(10, 55)
 )
 
-local button2 = createButton(
-    "Button2",
+createNavigationButton(
     "Settings",
-    UDim2.fromOffset(185, 80)
+    "Settings",
+    UDim2.fromOffset(10, 101)
 )
 
-local button3 = createButton(
-    "Button3",
-    "Scripts",
-    UDim2.fromOffset(0, 135)
-)
+local sidebarFooter = Instance.new("TextLabel")
+sidebarFooter.Size = UDim2.new(1, -20, 0, 25)
+sidebarFooter.Position = UDim2.new(0, 10, 1, -35)
+sidebarFooter.BackgroundTransparency = 1
+sidebarFooter.Text = "DIRECT CLI  /  V2.1"
+sidebarFooter.TextColor3 = COLORS.Muted
+sidebarFooter.Font = Enum.Font.GothamMedium
+sidebarFooter.TextSize = 8
+sidebarFooter.TextXAlignment = Enum.TextXAlignment.Left
+sidebarFooter.Parent = sidebar
 
-local button4 = createButton(
-    "Button4",
-    "About",
-    UDim2.fromOffset(185, 135)
-)
-
-local footer = Instance.new("TextLabel")
-footer.Size = UDim2.new(1, 0, 0, 20)
-footer.Position = UDim2.new(0, 0, 1, -20)
-footer.BackgroundTransparency = 1
-footer.Text = "DIRECT CLI  /  VERSION 2.0"
-footer.TextColor3 = COLORS.Muted
-footer.Font = Enum.Font.GothamMedium
-footer.TextSize = 9
-footer.TextXAlignment = Enum.TextXAlignment.Left
-footer.Parent = content
+switchPage("Main")
 
 local opened = false
 local animating = false
