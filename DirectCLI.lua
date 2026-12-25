@@ -200,6 +200,7 @@ description.TextSize = 12
 description.TextXAlignment = Enum.TextXAlignment.Left
 description.Parent = content
 
+
 local function createButton(name, text, position)
     local button = Instance.new("TextButton")
     button.Name = name
@@ -217,6 +218,10 @@ local function createButton(name, text, position)
     buttonStroke.Transparency = 0.25
     buttonStroke.Thickness = 1
     buttonStroke.Parent = button
+
+    local buttonScale = Instance.new("UIScale")
+    buttonScale.Scale = 1
+    buttonScale.Parent = button
 
     local buttonText = Instance.new("TextLabel")
     buttonText.Size = UDim2.new(1, -20, 1, 0)
@@ -239,10 +244,31 @@ local function createButton(name, text, position)
     arrow.TextSize = 22
     arrow.Parent = button
 
+    local hovering = false
+    local pressed = false
+
+    local function updateAnimation()
+        if pressed then
+            tween(buttonScale, 0.1, {
+                Scale = 0.97
+            })
+        elseif hovering then
+            tween(buttonScale, 0.2, {
+                Scale = 1.04
+            }, Enum.EasingStyle.Back)
+        else
+            tween(buttonScale, 0.2, {
+                Scale = 1
+            }, Enum.EasingStyle.Quint)
+        end
+    end
+
     button.MouseEnter:Connect(function()
+        hovering = true
+        updateAnimation()
+
         tween(button, 0.2, {
-            BackgroundColor3 = COLORS.SurfaceLight,
-            Position = position - UDim2.fromOffset(0, 2)
+            BackgroundColor3 = COLORS.SurfaceLight
         })
 
         tween(buttonStroke, 0.2, {
@@ -256,9 +282,12 @@ local function createButton(name, text, position)
     end)
 
     button.MouseLeave:Connect(function()
+        hovering = false
+        pressed = false
+        updateAnimation()
+
         tween(button, 0.2, {
-            BackgroundColor3 = COLORS.Surface,
-            Position = position
+            BackgroundColor3 = COLORS.Surface
         })
 
         tween(buttonStroke, 0.2, {
@@ -272,15 +301,13 @@ local function createButton(name, text, position)
     end)
 
     button.MouseButton1Down:Connect(function()
-        tween(button, 0.08, {
-            Size = UDim2.new(0, 166, 0, 40)
-        })
+        pressed = true
+        updateAnimation()
     end)
 
     button.MouseButton1Up:Connect(function()
-        tween(button, 0.12, {
-            Size = UDim2.new(0, 170, 0, 43)
-        })
+        pressed = false
+        updateAnimation()
     end)
 
     return button
