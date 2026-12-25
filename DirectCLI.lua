@@ -361,6 +361,7 @@ local function createCard(parent, name, titleText, descriptionText, position, he
 end
 
 local mainPage = createPage("Main")
+local giantSurvivalPage = createPage("GiantSurvival")
 
 createLabel(
     mainPage, "PageTitle", "Welcome back.",
@@ -385,7 +386,7 @@ content.BorderSizePixel = 0
 content.ScrollBarThickness = 3
 content.ScrollBarImageColor3 = COLORS.Accent
 content.CanvasSize = UDim2.new(0, 0, 0, 520)
-content.Parent = mainPage
+content.Parent = giantSurvivalPage
 
 local function createSection(name, titleText, description, y, height)
     local card = createCard(
@@ -714,7 +715,8 @@ local moneyToggle = createToggle(
     end
 )
 
-local levelToggle = createToggle(
+local levelToggle
+levelToggle = createToggle(
     farmingCard,
     "Farm Level-Money",
     "Automatically deal damage to moving giants.",
@@ -843,7 +845,7 @@ local function switchPage(pageName)
     currentPage = pageName
 
     for name, data in pairs(navigationButtons) do
-        local selected = name == pageName
+        local selected = name == pageName or (pageName == "GiantSurvival" and name == "Main")
 
         tween(data.Button, 0.2, {
             BackgroundColor3 = selected and COLORS.SurfaceLight or COLORS.Surface
@@ -867,6 +869,72 @@ local function switchPage(pageName)
         switchingPage = false
     end)
 end
+
+local dashboardButton = createActionButton(
+    mainPage,
+    "GiantSurvivalButton",
+    "GIANT SURVIVAL  →",
+    UDim2.fromOffset(5, 92),
+    UDim2.new(1, -10, 0, 58),
+    function()
+        switchPage("GiantSurvival")
+    end
+)
+dashboardButton.TextSize = 13
+dashboardButton.Font = Enum.Font.GothamBold
+
+local dashboardButtonGradient = Instance.new("UIGradient")
+dashboardButtonGradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(42, 38, 58)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(25, 27, 38))
+})
+dashboardButtonGradient.Rotation = 0
+dashboardButtonGradient.Parent = dashboardButton
+
+local dashboardHint = createLabel(
+    mainPage,
+    "GiantSurvivalHint",
+    "Open weapons, gear and farming controls.",
+    UDim2.fromOffset(5, 160),
+    UDim2.new(1, -10, 0, 22),
+    10,
+    COLORS.Muted
+)
+
+local backButton = createActionButton(
+    giantSurvivalPage,
+    "BackButton",
+    "← BACK",
+    UDim2.fromOffset(5, 5),
+    UDim2.fromOffset(76, 27),
+    function()
+        switchPage("Main")
+    end
+)
+backButton.TextSize = 9
+
+createLabel(
+    giantSurvivalPage,
+    "PageTitle",
+    "Giant Survival",
+    UDim2.fromOffset(92, 3),
+    UDim2.new(1, -100, 0, 25),
+    17,
+    COLORS.Text
+).Font = Enum.Font.GothamBold
+
+createLabel(
+    giantSurvivalPage,
+    "PageDescription",
+    "Weapons, gear and farming controls.",
+    UDim2.fromOffset(92, 28),
+    UDim2.new(1, -100, 0, 18),
+    9,
+    COLORS.Muted
+)
+
+content.Position = UDim2.fromOffset(5, 65)
+content.Size = UDim2.new(1, -10, 1, -70)
 
 local function createNavigationButton(name, text, position)
     local button = Instance.new("TextButton")
@@ -943,7 +1011,7 @@ local sidebarFooter = Instance.new("TextLabel")
 sidebarFooter.Size = UDim2.new(1, -20, 0, 25)
 sidebarFooter.Position = UDim2.new(0, 10, 1, -35)
 sidebarFooter.BackgroundTransparency = 1
-sidebarFooter.Text = "DIRECT CLI  /  V2.2"
+sidebarFooter.Text = "DIRECT CLI  /  V2.3"
 sidebarFooter.TextColor3 = COLORS.Muted
 sidebarFooter.Font = Enum.Font.GothamMedium
 sidebarFooter.TextSize = 8
